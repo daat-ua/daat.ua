@@ -11,6 +11,9 @@ import BodyTable from "../../../components/daat-talks/BodyTable.astro";
 import Callout from "../../../components/daat-talks/Callout.astro";
 import PullQuote from "../../../components/daat-talks/PullQuote.astro";
 import ShortVersion from "../../../components/ShortVersion.astro";
+import TocCta from "../../../components/findings/TocCta.astro";
+import FoundersCta from "../../../components/findings/FoundersCta.astro";
+import CallBar from "../../../components/CallBar.astro";
 import TalksText from "../../../components/daat-talks/TalksText.astro";
 import { youtubeId } from "../../../data/delivery-management";
 import {
@@ -22,7 +25,7 @@ import {
   talksCover,
 } from "../../../data/daat-talks";
 import { sanityClient } from "../../../sanity/client";
-import { srcsetFor, urlFor } from "../../../sanity/image";
+import { PHOTO_QUALITY, srcsetFor, urlFor } from "../../../sanity/image";
 import { headingsOf, withHeadingIds } from "../../../sanity/portable-text";
 import { TALKS_ARTICLES_QUERY } from "../../../sanity/queries";
 import { pageTitle, videoShareImage } from "../../../data/share";
@@ -32,6 +35,8 @@ import { jsonLd, organizationRef, pageUrl, person } from "../../../data/structur
 // the breadcrumb, the title, the byline (the hosts' and guests' faces, the reading time and date) and the lead; the
 // text at reading width with "on this page" (its h2s) and the episode's video beside it; then the episode's other
 // articles. Content: Sanity's daatTalksArticle (only those with an episode get a page).
+// The calls to action (DAA-247), as on a finding: a quiet card under the video beside the text (desktop), the
+// founders' block (booking a call) at the end, and on phones the call bar while reading.
 
 export async function getStaticPaths() {
   const articles = await sanityClient.fetch(TALKS_ARTICLES_QUERY);
@@ -124,13 +129,15 @@ const articleData = {
   <script type="application/ld+json" set:html={jsonLd(articleData)} />
   <Fragment slot="hero">
     <div class="byline">
+      <!-- the faces: 48 at 1440 and scaling with the page, 40 on phones, at the photo quality (the CDN's AVIF blurs
+           a face) -->
       <div class="byline__faces" aria-hidden="true">
         {people.map((person) =>
           person.photo ? (
             <img
-              src={urlFor(person.photo).width(96).height(96).fit("crop").url()}
-              srcset={srcsetFor(person.photo, [48, 96], 1)}
-              sizes="48px"
+              src={urlFor(person.photo, PHOTO_QUALITY).width(96).height(96).fit("crop").url()}
+              srcset={srcsetFor(person.photo, [48, 96, 144, 192, 288], 1, PHOTO_QUALITY)}
+              sizes="(width >= 64rem) calc(100vw / 1440 * 48), 40px"
               alt=""
               width="48"
               height="48"
@@ -172,6 +179,8 @@ const articleData = {
           <a href={episodeHref}>Дивитися епізод ›</a>
         </p>
       </div>
+      <!-- a quiet call to action that stays beside the article; leads to the founders' block -->
+      <TocCta title="Впізнали свою компанію?" />
     </FindingsToc>
     <div class="article-video article-video--phone">
       <p class="article-video__title">Оригінальне відео</p>
@@ -207,13 +216,23 @@ const articleData = {
       </ul>
     </section>
   )}
+
+  <!-- ═══ The founders, with booking a call in place ═══ -->
+  <FoundersCta
+    finding={`article:${article.slug}`}
+    title="Від статті <strong>до&nbsp;плану&nbsp;дій</strong> для вашої компанії."
+    lead="Олена й&nbsp;Сергій особисто ведуть кожну діагностику ATLAS. За&nbsp;30&nbsp;хвилин розберемо, з&nbsp;чого почати."
+  />
+
+  <!-- ═══ Phones: a slim bar that keeps the call in reach while reading (desktop has the card beside the text) ═══ -->
+  <CallBar
+    href="#founders-cta"
+    after={shortVersion.length > 0 ? ".article-tldr" : ".finding-hero"}
+    until=".founders-cta"
+  />
 </FindingsLayout>
 
 <style>
-  /* a hairline across the screen sets the page off from the footer, as on the about page */
-  :global(main:has(.article-layout)) {
-    border-bottom: 1px solid var(--rule);
-  }
   /* ---------- Byline and lead, under the title ---------- */
   .byline {
     display: flex;
@@ -362,7 +381,6 @@ const articleData = {
   .article-others {
     display: grid;
     row-gap: var(--space-lg);
-    padding-bottom: var(--space-2xl);
   }
   /* a section heading as the site's others are: the heading size, Light with its first words in Medium */
   .article-others__title {
@@ -452,9 +470,6 @@ const articleData = {
     .article-video__play {
       width: 56px;
       height: 56px;
-    }
-    .article-others {
-      padding-bottom: 48px;
     }
     .article-others ul {
       grid-template-columns: 1fr;

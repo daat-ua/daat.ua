@@ -37,6 +37,9 @@ if (PUBLIC_CAL_EVENT_TYPE_ID && !/^\d+$/.test(PUBLIC_CAL_EVENT_TYPE_ID)) {
 const live = Boolean(PUBLIC_CAL_EVENT_TYPE_ID);
 const demo = !live && import.meta.env.DEV;
 const privacyHref = getRelativeLocaleUrl(Astro.currentLocale ?? "uk-UA", "privacy-policy", { normalizeLocale: false });
+// the lead's "ATLAS" (its first) leads to the ATLAS page's «why now», whatever page passes the lead
+const atlasHref = `${getRelativeLocaleUrl(Astro.currentLocale ?? "uk-UA", "atlas", { normalizeLocale: false })}#why-now`;
+const leadHtml = lead.replace(/\bATLAS\b/, `<a class="founders-cta__atlas" href="${atlasHref}">ATLAS</a>`);
 ---
 
 <aside
@@ -60,7 +63,7 @@ const privacyHref = getRelativeLocaleUrl(Astro.currentLocale ?? "uk-UA", "privac
   />
   <div class="founders-cta__text">
     <h2 class="founders-cta__title" id="founders-cta-title" set:html={title} />
-    <p set:html={lead} />
+    <p set:html={leadHtml} />
 
     {(live || demo) && (
       <>
@@ -902,7 +905,8 @@ const privacyHref = getRelativeLocaleUrl(Astro.currentLocale ?? "uk-UA", "privac
     font-size: calc(var(--text-small) * 0.82);
   }
   .fc-legal a,
-  .fc-booked__links a {
+  .fc-booked__links a,
+  .founders-cta__text :global(.founders-cta__atlas) {
     color: var(--on-backdrop);
     text-decoration: underline;
     text-underline-offset: 0.2em;

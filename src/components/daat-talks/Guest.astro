@@ -1,7 +1,7 @@
 ---
 import ExternalLink from "../../assets/icons/icon-link-external.svg";
 import { initials } from "../../data/daat-talks";
-import { srcsetFor, urlFor } from "../../sanity/image";
+import { PHOTO_QUALITY, srcsetFor, urlFor } from "../../sanity/image";
 import type { TALKS_EPISODES_QUERY_RESULT } from "../../sanity/sanity.types";
 
 // A Daat Talks guest (Sanity's daatTalksContributor): the photo (the initials without one), the name and the role.
@@ -18,18 +18,26 @@ const { guest, linked = false, size = "md" } = Astro.props;
 const role = [guest.role, guest.company].filter(Boolean).join(", ");
 const href = linked ? guest.linkedin : undefined;
 const photo = guest.photo?.asset ? guest.photo : null;
+// the photo's width as drawn: 56 or 64 at 1440 and scaling with the page on desktop, 48 on phones; the widths cover
+// it on dense screens and wide windows, at the photo quality (without it the CDN's AVIF blurs a face)
+const drawn = size === "lg" ? 64 : 56;
+const sizes = `(width >= 64rem) calc(100vw / 1440 * ${drawn}), 48px`;
 ---
 
 <div class:list={["guest", `guest--${size}`]}>
   {photo ? (
     <img
       class="guest__avatar"
-      src={urlFor(photo).width(128).height(128).fit("crop").url()}
-      srcset={srcsetFor(photo, [64, 128], 1)}
-      sizes="64px"
+      src={urlFor(photo, PHOTO_QUALITY)
+        .width(drawn * 2)
+        .height(drawn * 2)
+        .fit("crop")
+        .url()}
+      srcset={srcsetFor(photo, [64, 96, 128, 192, 256, 384], 1, PHOTO_QUALITY)}
+      sizes={sizes}
       alt=""
-      width="64"
-      height="64"
+      width={drawn}
+      height={drawn}
       loading="lazy"
     />
   ) : (

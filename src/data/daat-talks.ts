@@ -64,6 +64,9 @@ export function episodesCount(n: number) {
   return `${n} ${forms[new Intl.PluralRules("uk").select(n) as keyof typeof forms] ?? forms.many}`;
 }
 
+/** the channel with YouTube's "subscribe?" prompt open: the index's hero and an episode's page link to it */
+export const TALKS_SUBSCRIBE = "https://www.youtube.com/@daat_ua?sub_confirmation=1";
+
 /** the index's intro, under its title */
 export const TALKS_INTRO =
   "Подкаст Daat про те, як будують і ведуть IT-компанії: відверті розмови з фаундерами, CEO та експертами. З кожного епізоду ми робимо кілька статей\u00a0— щоб до ідей можна було повернутися.";

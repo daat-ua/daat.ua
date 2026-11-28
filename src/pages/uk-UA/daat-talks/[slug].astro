@@ -5,8 +5,10 @@ import { PortableText } from "astro-portabletext";
 import FindingsLayout from "../../../layouts/FindingsLayout.astro";
 import Guest from "../../../components/daat-talks/Guest.astro";
 import Divider from "../../../components/ui/Divider.astro";
+import FoundersCta from "../../../components/findings/FoundersCta.astro";
+import YouTube from "../../../assets/icons/icon-youtube.svg";
 import { isoDuration, youtubeId } from "../../../data/delivery-management";
-import { keepHyphenated, readingMinutes, talksCover } from "../../../data/daat-talks";
+import { keepHyphenated, readingMinutes, TALKS_SUBSCRIBE, talksCover } from "../../../data/daat-talks";
 import { getTalksEpisodes } from "../../../sanity/shared";
 import { pageTitle, videoShareImage } from "../../../data/share";
 import { jsonLd, organizationRef } from "../../../data/structured-data";
@@ -15,6 +17,8 @@ import { jsonLd, organizationRef } from "../../../data/structured-data";
 // links to LinkedIn); the player across the content width (YouTube loads only when the reader presses play, as on
 // the delivery management episodes); the description at reading width; «Головне з розмови», the articles written
 // from the episode, two to a row. Content: Sanity's daatTalksEpisode, its guests and its daatTalksArticle cards.
+// The calls to action (DAA-247): following the podcast under the description; the founders' block (booking a call)
+// at the end.
 
 export async function getStaticPaths() {
   const episodes = await getTalksEpisodes();
@@ -75,6 +79,16 @@ const videoData = {
 
   <div class="wrap talk-about">
     <PortableText value={episode.description} />
+    <p class="talk-follow">
+      <a href={TALKS_SUBSCRIBE} target="_blank" rel="noopener">
+        <YouTube class="talk-follow__icon" aria-hidden="true" />
+        <span class="talk-follow__words">Підписатися на Daat Talks</span>
+        <span class="sr-only"> на YouTube (відкриється в новій вкладці)</span>
+      </a>
+      <a href={url("daat-talks")}>
+        <span class="talk-follow__words">Усі епізоди</span> ›
+      </a>
+    </p>
   </div>
 
   {articles.length > 0 && (
@@ -101,6 +115,13 @@ const videoData = {
       </div>
     </section>
   )}
+
+  <!-- ═══ The founders, with booking a call in place ═══ -->
+  <FoundersCta
+    finding={`daat-talks:${episode.slug}`}
+    title="Хочете розібрати це <strong>на&nbsp;своїх цифрах</strong>?"
+    lead="Олена й&nbsp;Сергій особисто ведуть кожну діагностику ATLAS. Оберіть зручний час для 30‑хвилинної розмови."
+  />
 </FindingsLayout>
 
 <script>
@@ -121,10 +142,6 @@ const videoData = {
 </script>
 
 <style>
-  /* a hairline across the screen sets the page off from the footer, as on the about page */
-  :global(main:has(.talk-player)) {
-    border-bottom: 1px solid var(--rule);
-  }
   /* the title starts 120 below the bar, as on the cases index and the delivery management episodes; the guest
      beside the title (70 / 30), their bottoms on one line, the breadcrumb across both */
   @media (width >= 64rem) {
@@ -212,6 +229,32 @@ const videoData = {
   .talk-about :global(p:first-child) {
     font-size: var(--text-lead);
   }
+  /* following the podcast: the channel (YouTube's mark, as on the index) and the list, quiet links under the
+     description, so booking stays the page's one strong action */
+  .talk-about .talk-follow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-lg);
+    font-size: var(--text-small);
+    line-height: var(--leading-small);
+  }
+  .talk-follow a {
+    color: var(--c-primary);
+    text-decoration: none;
+  }
+  .talk-follow__words {
+    text-underline-offset: 0.15em;
+    text-decoration-thickness: 1px;
+  }
+  .talk-follow a:hover .talk-follow__words {
+    text-decoration-line: underline;
+  }
+  .talk-follow :global(.talk-follow__icon) {
+    width: 1.2em;
+    height: 1.2em;
+    margin-right: 0.3em;
+    vertical-align: -0.25em;
+  }
 
   /* a new section: the fading rule halfway through 96 */
   .wrap :global(.talk-divider) {
@@ -225,7 +268,6 @@ const videoData = {
   .talk-articles {
     display: grid;
     row-gap: var(--space-lg);
-    padding-bottom: var(--space-2xl);
   }
   /* a section heading as the site's others are: the heading size, Light with its first word in Medium */
   .talk-articles__title {
@@ -296,9 +338,6 @@ const videoData = {
     }
     .wrap :global(.talk-divider) {
       margin-bottom: 32px;
-    }
-    .talk-articles {
-      padding-bottom: 48px;
     }
     .talk-articles__grid {
       grid-template-columns: 1fr;
