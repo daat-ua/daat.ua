@@ -4,14 +4,16 @@ import { getRelativeLocaleUrl } from "astro:i18n";
 import FindingsLayout from "../../../layouts/FindingsLayout.astro";
 import Guest from "../../../components/daat-talks/Guest.astro";
 import Divider from "../../../components/ui/Divider.astro";
+import FoundersCta from "../../../components/findings/FoundersCta.astro";
 import YouTube from "../../../assets/icons/icon-youtube.svg";
-import { EPISODES_PER_PAGE, episodesCount, TALKS_INTRO, talksCover } from "../../../data/daat-talks";
+import { EPISODES_PER_PAGE, episodesCount, TALKS_INTRO, TALKS_SUBSCRIBE, talksCover } from "../../../data/daat-talks";
 import { getTalksEpisodes } from "../../../sanity/shared";
 
 // Daat Talks (DAA-239), page A of the "Daat Talks section" canvas: the podcast's episodes, newest first, five to a
 // page (/uk-UA/daat-talks, then /2, /3…). Each episode: its cover, number, title, teaser and guest on the left,
 // kept in view beside its articles on desktop; «Головне з розмови», the articles written from it (title and excerpt;
-// the summary is on the article's page), on the right; a fading orange rule between episodes.
+// the summary is on the article's page), on the right; a fading orange rule between episodes. The founders' block
+// (booking a call) closes every page of the list, as on the delivery management index (DAA-247).
 // Content: Sanity's daatTalksEpisode, by number, each with its daatTalksArticle cards.
 
 export const getStaticPaths = (async ({ paginate }) =>
@@ -40,6 +42,11 @@ const playlist = "https://www.youtube.com/playlist?list=PLnPvYdKtAEr5_Ar2uO7bVmE
         <YouTube class="talks-meta__icon" aria-hidden="true" />
         <span class="talks-meta__words">Дивитися на YouTube</span>
         <span class="sr-only"> (відкриється в новій вкладці)</span>
+      </a>
+      {" · "}
+      <a href={TALKS_SUBSCRIBE} target="_blank" rel="noopener">
+        <span class="talks-meta__words">Підписатися</span>
+        <span class="sr-only"> на Daat Talks на YouTube (відкриється в новій вкладці)</span>
       </a>
     </p>
   </div>
@@ -130,6 +137,13 @@ const playlist = "https://www.youtube.com/playlist?list=PLnPvYdKtAEr5_Ar2uO7bVmE
       </>
     )}
   </div>
+
+  <!-- ═══ The founders, with booking a call in place ═══ -->
+  <FoundersCta
+    finding="daat-talks"
+    title="Від подкасту до <strong>вашої&nbsp;компанії</strong>: 30&nbsp;хвилин із&nbsp;засновниками."
+    lead="Олена й&nbsp;Сергій особисто ведуть кожну діагностику ATLAS. Розберемо, чи&nbsp;потрібна вона вам&nbsp;— і&nbsp;з&nbsp;чого почати."
+  />
 </FindingsLayout>
 
 <script>
@@ -138,10 +152,6 @@ const playlist = "https://www.youtube.com/playlist?list=PLnPvYdKtAEr5_Ar2uO7bVmE
 </script>
 
 <style>
-  /* a hairline across the screen sets the page off from the footer, as on the about page */
-  :global(main:has(.talks)) {
-    border-bottom: 1px solid var(--rule);
-  }
   /* the title starts 120 below the bar, as on the cases index and the delivery management episodes */
   @media (width >= 64rem) {
     :global(body:has(.talks) .finding-hero) {
@@ -200,9 +210,6 @@ const playlist = "https://www.youtube.com/playlist?list=PLnPvYdKtAEr5_Ar2uO7bVmE
     text-decoration-thickness: 1px;
   }
 
-  .talks {
-    padding-bottom: var(--space-2xl);
-  }
   .talks-empty {
     margin: 0;
     color: var(--ink-soft);

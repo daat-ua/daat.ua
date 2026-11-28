@@ -3,6 +3,8 @@
 // being read is marked (the last target that has passed the upper third). The slot adds to the list's foot
 // (a finding's link to its short version). Hidden on phones, where the page reads straight through.
 // A disabled item (a section with nothing in it yet) is listed as plain text, not a link.
+// Taller than the window (a long list with a Daat Talks article's video and the call to action under it), it stays
+// in view by its foot instead: it scrolls with the page until its bottom is in view, then holds there.
 
 interface Props {
   items: { id: string; label: string; disabled?: boolean }[];
@@ -51,13 +53,27 @@ const { items } = Astro.props;
   }
   update();
   addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
+
+  // held by its foot when it doesn't fit: a negative top, so its bottom stays the usual gap above the window's
+  const inner = document.querySelector<HTMLElement>(".finding-toc__inner");
+  if (inner) {
+    const fit = () => {
+      inner.style.removeProperty("--toc-top");
+      const gap = parseFloat(getComputedStyle(inner).top) || 0;
+      const room = innerHeight - 2 * gap;
+      if (inner.offsetHeight > room)
+        inner.style.setProperty("--toc-top", `${innerHeight - gap - inner.offsetHeight}px`);
+    };
+    new ResizeObserver(fit).observe(inner);
+    addEventListener("resize", fit, { passive: true });
+  }
 </script>
 
 <style>
   .finding-toc__inner {
     position: sticky;
     width: 85%; /* 15% narrower than its column */
-    top: var(--space-xl);
+    top: var(--toc-top, var(--space-xl));
     padding-left: var(--space-lg);
     font-size: var(--text-small);
     line-height: var(--leading-small);
