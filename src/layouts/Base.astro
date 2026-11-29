@@ -1,4 +1,5 @@
 ---
+import earlyTransition from "../scripts/page-transition-early.js?raw";
 import { Font, getImage } from "astro:assets";
 import faviconSource from "../assets/images/favicon.png";
 import GlobalMenu from "../components/GlobalMenu.astro";
@@ -81,39 +82,21 @@ const breadcrumbData =
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json" set:html={siteData} />
     {breadcrumbData && <script type="application/ld+json" set:html={breadcrumbData} />}
-    <!-- Ahrefs Web Analytics (no cookies), on every page -->
-    <script is:inline src="https://analytics.ahrefs.com/analytics.js" data-key="STrJIQfxAdmMR6JOryVuoQ" async></script>
     <link rel="icon" type="image/png" href={favicon.src} />
     <link rel="apple-touch-icon" href={touchIcon.src} />
     <!-- Preload only what's above the fold: the H1 (Turns Light + Medium) and the hero body (Commons Regular) -->
     <Font cssVariable="--font-turns" preload={[{ weight: 300 }, { weight: 500 }]} />
     <Font cssVariable="--font-commons" preload={[{ weight: 400 }]} />
+  </head>
+  <body>
+    <!-- The scripts that would otherwise sit in <head> come first in <body>: the CSP <meta> Astro writes (astro.config.mjs)
+         closes the head, and a <meta> policy covers only what follows it. Still before anything is drawn. -->
     <!-- Page transitions (src/scripts/page-transition.ts): a page reached through one starts covered, or with its
          content hidden, from the first paint; the transition's second half then reveals it. Undone after 4s if
          that script never runs. -->
-    <script is:inline>
-      (() => {
-        try {
-          const key = "daat:page-transition";
-          const raw = sessionStorage.getItem(key);
-          if (!raw) return;
-          sessionStorage.removeItem(key);
-          const note = JSON.parse(raw);
-          if (Date.now() - note.at > 5000) return;
-          // less motion asked for since the click: a plain fade, whatever the link chose
-          if (matchMedia("(prefers-reduced-motion: reduce)").matches) note.kind = "fade";
-          window.__pageTransition = note;
-          document.documentElement.dataset.pt = note.kind;
-          setTimeout(() => {
-            if (!window.__pageTransitionDone) delete document.documentElement.dataset.pt;
-          }, 4000);
-        } catch {
-          // storage refused: the page shows as usual
-        }
-      })();
-    </script>
-  </head>
-  <body>
+    <script is:inline set:html={earlyTransition} />
+    <!-- Ahrefs Web Analytics (no cookies), on every page -->
+    <script is:inline src="https://analytics.ahrefs.com/analytics.js" data-key="STrJIQfxAdmMR6JOryVuoQ" async></script>
     <a class="skip-link" href="#main">
       Перейти до змісту
     </a>

@@ -15,6 +15,7 @@
     "format:check": "prettier --check .",
     "test:visual": "node tests/visual/compare.mjs",
     "test:mobile": "node tests/mobile/check.mjs",
+    "test:csp": "node tests/csp/check.mjs",
     "typegen": "npm --prefix studio run typegen"
   },
   "dependencies": {

@@ -1,6 +1,9 @@
 // @ts-check
 import { defineConfig, envField, fontProviders } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { loadEnv } from "vite";
 import sitemap from "./src/integrations/sitemap";
 import seoToolbar from "./src/integrations/seo-toolbar";
 
@@ -18,6 +21,17 @@ const variant = (file, weight) => ({
 const turns = (name, weight) => variant(`TT_Turns_Trial_${name}`, weight);
 /** @param {string} name @param {number} weight */
 const commons = (name, weight) => variant(`TTCommons-${name}`, weight);
+
+// The contact form's endpoint (a Worker on its own origin): its requests need a place in the CSP's connect-src.
+// From .env locally, from the build's environment on Railway (the Dockerfile's ARG)
+const { PUBLIC_CONTACT_FORM_URL } = loadEnv(process.env.NODE_ENV ?? "production", process.cwd(), "PUBLIC_");
+const contactFormOrigin = PUBLIC_CONTACT_FORM_URL ? ` ${new URL(PUBLIC_CONTACT_FORM_URL).origin}` : "";
+// Astro hashes the scripts it bundles, not an inline one: the page transition's first part (Base.astro inlines
+// it as it is in this file), so its hash for the CSP's script-src comes from the same file
+const earlyTransition = readFileSync("./src/scripts/page-transition-early.js", "utf8");
+const earlyTransitionHash = /** @type {const} */ (
+  `sha256-${createHash("sha256").update(earlyTransition).digest("base64")}`
+);
 
 // Static site (no adapter): `astro build` writes dist/, which Caddy serves on Railway (see Dockerfile).
 export default defineConfig({
@@ -96,7 +110,47 @@ export default defineConfig({
   // sitemap.xml from the built pages, without the noindex ones (src/integrations/sitemap.ts); the dev toolbar's
   // SEO app: search and share previews, SEO checks (dev only, src/integrations/seo-toolbar.ts)
   integrations: [sitemap(), seoToolbar()],
+  // no Markdown pages or code blocks: Shiki's inline styles would need the CSP loosened
+  markdown: { syntaxHighlight: false },
   vite: {
     plugins: [tailwindcss()],
+  },
+  // Content Security Policy (DAA-248): a <meta> on every page. Astro hashes the scripts and styles it renders, so
+  // only those run; everything else comes from this site or the hosts below. Not in `astro dev` (build and
+  // serve dist/ to see it); `npm run test:csp` opens every page and reports what it blocks.
+  // A <meta> can't carry frame-ancestors: framing is refused by Caddy's X-Frame-Options.
+  security: {
+    csp: {
+      directives: [
+        "default-src 'self'",
+        // Sanity's images and logos; the testimonials' posters (R2); YouTube's cover when an episode has no cover
+        "img-src 'self' data: blob: https://cdn.sanity.io https://assets.daat.ua https://i.ytimg.com",
+        // the testimonials' HLS (R2), played through hls.js from blob: URLs
+        "media-src 'self' blob: https://assets.daat.ua",
+        // hls.js's segments; booking (Cal.com's API); Ahrefs' events; the contact form's Worker
+        `connect-src 'self' https://assets.daat.ua https://api.cal.com https://analytics.ahrefs.com${contactFormOrigin}`,
+        // the episodes' player, YouTube's privacy-enhanced domain
+        "frame-src https://www.youtube-nocookie.com",
+        // hls.js parses in a worker it builds from a blob:
+        "worker-src 'self' blob:",
+        "font-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ],
+      scriptDirective: {
+        // Ahrefs Web Analytics (Base.astro)
+        resources: ["'self'", "https://analytics.ahrefs.com"],
+        hashes: [earlyTransitionHash],
+      },
+      styleDirective: {
+        // <style> and stylesheets: this site's, and the hashes Astro adds; style="" attributes (custom properties
+        // set in markup: a scale's level, a delay…) are allowed as they are
+        resources: [
+          { resource: "'self'", kind: "element" },
+          { resource: "'unsafe-inline'", kind: "attribute" },
+        ],
+      },
+    },
   },
 });
