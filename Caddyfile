@@ -20,7 +20,13 @@
 	@html path / /uk-UA/* *.html
 	header @html Cache-Control "public, max-age=0, must-revalidate"
 
+	# DAA-248: HSTS (Railway already sends plain HTTP to HTTPS; this tells browsers to skip that first request). No
+	# includeSubDomains until every *.daat.ua host is known to serve HTTPS. COOP keeps other sites' windows out of
+	# ours (nothing here relies on window.opener). The Content Security Policy is a <meta> on each page
+	# (astro.config.mjs); X-Frame-Options stands in for its frame-ancestors, which a <meta> can't carry.
 	header {
+		Strict-Transport-Security "max-age=31536000"
+		Cross-Origin-Opener-Policy "same-origin"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		X-Frame-Options "DENY"

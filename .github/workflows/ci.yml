@@ -36,6 +36,10 @@ jobs:
       # every page fits a phone's width, and the ATLAS page's sticky bar and call to action hold (DAA-246)
       - name: Phone checks
         run: npm run test:mobile
+      # every page under its Content Security Policy, nothing blocked (DAA-248): the only place the policy is tried
+      # before it ships, since `astro dev` doesn't apply it
+      - name: CSP check
+        run: npm run test:csp
       # Only what a pull request changes on the ATLAS page: its build against its base branch's build. A PR that
       # changes the page on purpose gets the `visual-change` label, which skips this step (diffs stay reviewable
       # locally with `npm run test:visual -- --base-ref=origin/main`).
