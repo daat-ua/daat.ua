@@ -23,8 +23,14 @@ const turns = (name, weight) => variant(`TT_Turns_Trial_${name}`, weight);
 const commons = (name, weight) => variant(`TTCommons-${name}`, weight);
 
 // The contact form's endpoint (a Worker on its own origin): its requests need a place in the CSP's connect-src.
-// From .env locally, from the build's environment on Railway (the Dockerfile's ARG)
-const { PUBLIC_CONTACT_FORM_URL } = loadEnv(process.env.NODE_ENV ?? "production", process.cwd(), "PUBLIC_");
+// From the build's environment on Railway (the Dockerfile's ARG), or the .env files of the mode Astro runs in, so
+// it's the same value astro:env gives the page: its --mode flag, else production for a build, development for dev
+const argv = process.argv.slice(2);
+const modeAt = argv.indexOf("--mode");
+const modeFlag =
+  argv.find((a) => a.startsWith("--mode="))?.slice("--mode=".length) ?? (modeAt >= 0 ? argv[modeAt + 1] : undefined);
+const mode = modeFlag ?? (argv.includes("build") ? "production" : "development");
+const { PUBLIC_CONTACT_FORM_URL } = loadEnv(mode, process.cwd(), "PUBLIC_");
 const contactFormOrigin = PUBLIC_CONTACT_FORM_URL ? ` ${new URL(PUBLIC_CONTACT_FORM_URL).origin}` : "";
 // Astro hashes the scripts it bundles, not an inline one: the page transition's first part (Base.astro inlines
 // it as it is in this file), so its hash for the CSP's script-src comes from the same file

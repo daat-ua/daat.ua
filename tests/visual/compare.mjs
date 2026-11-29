@@ -177,7 +177,8 @@ try {
   }
   build = await serve(join(ROOT, "dist"));
   browser = await chromium.launch({ channel: "chrome" });
-  const context = await browser.newContext({ deviceScaleFactor: 1, reducedMotion: "reduce" });
+  // the site's CSP (DAA-248) would refuse the freeze styles settle() injects; tests/csp checks the policy itself
+  const context = await browser.newContext({ deviceScaleFactor: 1, reducedMotion: "reduce", bypassCSP: true });
   const page = await context.newPage();
 
   for (const width of widths) {
